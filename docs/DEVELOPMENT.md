@@ -386,6 +386,16 @@ stage of a release:
 
 It uses the `gh` CLI and the workflow's own token, so no third-party release action is involved.
 
+### Runners
+
+`lint` and the Ubuntu `test` jobs run on the homelab runner pool (label `isp-flow-test-runners`),
+an ephemeral, unprivileged container from the minimal `actions-runner` image: setup-uv supplies
+uv and Python, and the job installs tshark with `sudo apt-get`. Pull requests from forks always
+fall back to GitHub's `ubuntu-latest`. The macOS `test` jobs, `lab` (needs network namespaces and
+`tc` as root) and the release job stay on GitHub-hosted runners. The repository variable
+`CI_RUNS_ON=ubuntu-latest` moves every pool job back to GitHub; see the README's
+[CI runners](../README.md#ci-runners) section.
+
 All actions are pinned to full commit SHAs, with the version in a comment. Dependabot
 (`.github/dependabot.yml`) proposes updates weekly, grouped into one PR.
 

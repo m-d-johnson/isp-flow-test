@@ -16,7 +16,9 @@ concurrency:
 
 jobs:
   lint:
-    runs-on: ubuntu-latest
+    # Homelab ARC runner pool; pull requests from forks always use GitHub-hosted runners.
+    # Set the repository variable CI_RUNS_ON=ubuntu-latest to move every pool job back to GitHub.
+    runs-on: ${{ (github.event.pull_request.head.repo.fork && 'ubuntu-latest') || vars.CI_RUNS_ON || 'isp-flow-test-runners' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -33,7 +35,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
         python: ["3.9", "3.13"]
-    runs-on: ${{ matrix.os }}
+    # Only the Linux entries move to the homelab pool (same fork rule and kill switch as lint);
+    # macOS stays on GitHub's macos-latest.
+    runs-on: ${{ (matrix.os == 'ubuntu-latest' && ((github.event.pull_request.head.repo.fork && 'ubuntu-latest') || vars.CI_RUNS_ON || 'isp-flow-test-runners')) || matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -51,6 +55,8 @@ jobs:
   lab:
     # End to end in network namespaces with a real ECMP split and one rate-limited member:
     # proves the tool detects the fault it was built for (tests/lab/ecmp-lab.sh).
+    # Stays on GitHub-hosted: it needs root with CAP_SYS_ADMIN/CAP_NET_ADMIN (ip netns, tc, sysctl),
+    # which the unprivileged homelab runner container doesn't have.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

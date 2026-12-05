@@ -16,6 +16,9 @@ jobs:
 
   release:
     needs: ci
+    # Stays on GitHub-hosted: it holds a contents:write token and publishes, needs the gh CLI
+    # (not in the homelab runner image), and runs a few seconds per release. The CI jobs it calls
+    # follow ci.yml's runner choice.
     runs-on: ubuntu-latest
     permissions:
       contents: write
