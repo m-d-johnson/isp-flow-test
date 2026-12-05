@@ -1,10 +1,45 @@
-# Tooling configuration only. The tool itself is the single file isp-flow-test.py, with its
-# dependencies declared inline (PEP 723); there is no package to build.
+# The tool itself is the single file isp-flow-test.py, with its runtime dependencies also declared
+# inline (PEP 723), so `uv run isp-flow-test.py` works on a downloaded copy with no checkout.
+# This file is the development environment: the same runtime dependencies (tests/test_project.py
+# checks they and the version stay in step with the script) plus the test and lint tools, locked
+# in uv.lock. There is no package to build.
+
+[project]
+name = "isp-flow-test"
+version = "3.2.1"
+description = "Guided test for broadband faults where some connections are fast and others crawl"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+dependencies = [
+    "rich>=13",
+    "scapy>=2.5",
+    "certifi",
+    'truststore>=0.9; python_version >= "3.10"',
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=5",
+    "hypothesis>=6",
+    "ruff>=0.6",
+]
+
+[tool.uv]
+package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tests"]
 markers = ["lab: end-to-end in a network-namespace ECMP lab (Linux, root, ISP_FLOW_LAB=1)"]
+
+[tool.coverage.run]
+include = ["isp-flow-test.py"]
+
+[tool.coverage.report]
+show_missing = false
+skip_covered = false
 
 [tool.ruff]
 line-length = 130
