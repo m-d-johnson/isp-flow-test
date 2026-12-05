@@ -277,5 +277,28 @@ shasum -a 256 -c isp-flow-test.py.sha256
 See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for the architecture, data formats, tests and
 release process.
 
+### CI runners
+
+Most CI jobs run on a self-hosted homelab runner pool (an Actions Runner Controller scale set,
+label `isp-flow-test-runners`); the rest stay on GitHub-hosted runners:
+
+| Job | Runs on | Why |
+|---|---|---|
+| `lint` | homelab pool | |
+| `test (ubuntu-latest, …)` | homelab pool | installs tshark with `apt-get`; uv provides Python |
+| `test (macos-latest, …)` | GitHub `macos-latest` | proves the macOS `TCP_CONNECTION_INFO` layout on real macOS |
+| `lab` | GitHub `ubuntu-latest` | needs root with network-namespace and `tc` privileges, which the unprivileged pool container doesn't have |
+| `release` (release.yml) | GitHub `ubuntu-latest` | holds a write token and publishes; needs the `gh` CLI |
+
+Pull requests from forks never run on the pool: their pool jobs fall back to `ubuntu-latest`.
+
+To move every pool job back to GitHub-hosted runners (if the pool is down, say), set the
+repository variable `CI_RUNS_ON`, and delete it to go back:
+
+```sh
+gh variable set CI_RUNS_ON -R m-d-johnson/isp-flow-test -b ubuntu-latest
+gh variable delete CI_RUNS_ON -R m-d-johnson/isp-flow-test
+```
+
 Not affiliated with any ISP or equipment vendor. Test-server operators are named only to
 identify the servers.
