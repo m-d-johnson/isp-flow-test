@@ -5,7 +5,10 @@ How `isp-flow-test.py` is put together, what it writes, and how to change, test 
 ## Design constraints
 
 - **One file.** Users download one script and run it. Keep it that way: no package, no build
-  step. `pyproject.toml` holds tool configuration only.
+  step. `pyproject.toml` (with `uv.lock`) is the development environment only: the same runtime
+  dependencies as the script's header, plus pytest, pytest-cov, hypothesis and ruff. It is not
+  packaged (`[tool.uv] package = false`). `tests/test_project.py` fails if its version or
+  dependencies drift from the script's.
 - **PEP 723 inline metadata.** The header declares `requires-python` and the dependencies, so
   `uv run isp-flow-test.py` gets a working environment with no setup. Rich (display), scapy (path
   probes) and truststore/certifi (TLS trust) are all optional at runtime: a missing one degrades
@@ -333,13 +336,20 @@ Three layers, all under `tests/`:
 | `test_lab.py` | The whole tool end to end in the ECMP lab | Linux, root, `ISP_FLOW_LAB=1` |
 
 ```sh
-# everything except the lab
-uv run --no-project --with pytest --with hypothesis --with scapy --with rich --with certifi \
-    python -m pytest -m "not lab"
+uv sync --locked                       # the development environment (.venv), from uv.lock
+
+# everything except the lab, with coverage of isp-flow-test.py
+uv run --locked python -m pytest -m "not lab" --cov --cov-report=term-missing
+
+uv run --locked ruff check .           # lint
+bash -n tests/lab/ecmp-lab.sh          # lab script syntax
 
 # the lab (Linux; also needs iproute2, traceroute, tcpdump, and scamper/tshark for those tests)
-sudo ISP_FLOW_LAB=1 python -m pytest -m lab
+sudo ISP_FLOW_LAB=1 .venv/bin/python -m pytest -m lab
 ```
+
+Dependencies change with `uv add` / `uv add --dev` (or by editing `pyproject.toml` and running
+`uv lock`); keep the script's PEP 723 header in step with `[project].dependencies`.
 
 ### The ECMP lab
 
@@ -373,7 +383,7 @@ stage of a release:
 
 | Job | Runs |
 |---|---|
-| `lint` | `ruff check` (configuration in `pyproject.toml`) and `bash -n` on the lab script |
+| `lint` | `uv sync --locked`, `ruff check` (configuration in `pyproject.toml`) and `bash -n` on the lab script |
 | `test` | `test_parsers` + `test_live` on Ubuntu and macOS × Python 3.9 and 3.13. The macOS jobs prove the `TCP_CONNECTION_INFO` layout on real macOS; Ubuntu installs tshark |
 | `lab` | the ECMP lab as root on Ubuntu with scamper, tshark, traceroute and tcpdump; uploads the lab's report pack as an artifact |
 
@@ -402,7 +412,8 @@ All actions are pinned to full commit SHAs, with the version in a comment. Depen
 ### Releasing
 
 ```sh
-# bump VERSION in isp-flow-test.py, commit, push, wait for CI to go green, then:
+# bump VERSION in isp-flow-test.py and version in pyproject.toml (then `uv lock`),
+# commit, push, wait for CI to go green, then:
 git tag -a v3.2.1 -m v3.2.1
 git push origin v3.2.1
 ```
