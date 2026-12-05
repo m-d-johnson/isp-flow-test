@@ -279,8 +279,8 @@ release process.
 
 ### CI runners
 
-Most CI jobs run on a self-hosted homelab runner pool (an Actions Runner Controller scale set,
-label `isp-flow-test-runners`); the rest stay on GitHub-hosted runners:
+`lint` and the Ubuntu `test` jobs run on a self-hosted homelab runner pool (an Actions Runner
+Controller scale set, label `isp-flow-test-runners`); the rest stay on GitHub-hosted runners:
 
 | Job | Runs on | Why |
 |---|---|---|
