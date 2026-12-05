@@ -54,7 +54,7 @@ jobs:
         run: >-
           uv run --locked --python ${{ matrix.python }}
           python -m pytest -m "not lab" -v -p no:cacheprovider
-          --cov --cov-report=term
+          --cov --cov-report=term --cov-fail-under=96
 
   lab:
     # End to end in network namespaces with a real ECMP split and one rate-limited member:

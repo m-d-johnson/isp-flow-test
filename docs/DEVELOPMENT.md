@@ -327,12 +327,22 @@ Two lessons learned the hard way:
 
 ## Testing
 
-Three layers, all under `tests/`:
+All under `tests/`. Everything except the lab runs offline and unprivileged: `conftest.py`
+refuses name resolution (other than loopback and address literals) and reverse DNS in every
+test, and its `FakeRun` stands in for the script's `run()` so system tools return canned output.
 
 | File | What | Needs |
 |---|---|---|
 | `test_parsers.py` | Traceroute, both TCP structs (including truncated Linux structs), tshark fields, scamper fixtures, the Poisson-binomial tail (against brute force, plus a hypothesis property test), the port test, AS and path labelling, targets files, the budget | nothing |
 | `test_live.py` | `http_flow` against a local server: streaming, completion, redirects, 404, refused, fixed ports, the budget, **kernel TCP statistics on the OS running the test**. Plus synthetic captures through `analyse_pcap` and tshark, the report pipeline end to end, and the CLI | scapy; tshark optional |
+| `test_environment.py` | `run`, and each system-tool wrapper (route/ip, networksetup, ifconfig, system_profiler, curl, whois, traceroute, ping, id) on canned output; the environment checks, `wait_for_network`, `ask`, the time estimate | nothing |
+| `test_peeringdb.py` | PeeringDB table fetch, cache and fallbacks, member lookups (faked), `http_get_json` against a local server, the TLS context fallbacks | nothing |
+| `test_probes.py` | Capture permissions; `capture_flow` with a stand-in `tcpdump` on `PATH`; `pcap_test`, `long_test`, iperf3, tshark, MDA target choice and fallbacks, the per-flow probe parent and its root child (scapy's `sr` faked) | scapy |
+| `test_pcap.py` | The stdlib pcap reader on byte-built captures (every link type, both byte orders, nanosecond files, pcapng refusal), TCP options, `analyse_pcap`'s client-side signals | nothing |
+| `test_http.py` | `http_flow`'s error paths and curl exit codes against misbehaving loopback servers; `one_flow`'s TIME_WAIT retry | nothing |
+| `test_phase.py` | `run_phase` end to end with the network and tools faked (interactive choices, `--force`, the budget, `--resume` port reuse), `main` in-process (arguments, errors, interrupts), the phase menu, the terminal UI | nothing |
+| `test_report.py` | The analysis and report over a synthesised four-phase run with every test's output, so each conclusion is checked against data that supports it | nothing |
+| `test_project.py` | `pyproject.toml` agrees with the script's version and PEP 723 header | nothing |
 | `test_lab.py` | The whole tool end to end in the ECMP lab | Linux, root, `ISP_FLOW_LAB=1` |
 
 ```sh
@@ -384,7 +394,7 @@ stage of a release:
 | Job | Runs |
 |---|---|
 | `lint` | `uv sync --locked`, `ruff check` (configuration in `pyproject.toml`) and `bash -n` on the lab script |
-| `test` | `test_parsers` + `test_live` on Ubuntu and macOS × Python 3.9 and 3.13. The macOS jobs prove the `TCP_CONNECTION_INFO` layout on real macOS; Ubuntu installs tshark |
+| `test` | every non-lab test, with coverage of the script (fails under 96%), on Ubuntu and macOS × Python 3.9 and 3.13. The macOS jobs prove the `TCP_CONNECTION_INFO` layout on real macOS; Ubuntu installs tshark |
 | `lab` | the ECMP lab as root on Ubuntu with scamper, tshark, traceroute and tcpdump; uploads the lab's report pack as an artifact |
 
 `.github/workflows/release.yml` runs on a `v*` tag:
