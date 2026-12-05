@@ -187,8 +187,6 @@ PHASES = {
 PHASE_ORDER = ["own-wired", "own-wifi", "isp-wifi", "isp-wired"]
 PHASE_ALIASES = {"own": ["own-wired", "own-wifi"], "isp": ["isp-wifi", "isp-wired"]}
 
-CURL_FMT = ("%{http_code}|%{remote_ip}|%{local_port}|%{time_connect}|%{time_appconnect}|"
-            "%{time_starttransfer}|%{time_total}|%{size_download}")
 VPN_IFACE_PREFIXES = ("utun", "ppp", "ipsec", "tun", "tap", "wg")
 FLOW_FIELDS = ["phase", "test", "round", "target", "role", "family", "requested_port", "class", "mbps",
                "bytes", "http_code", "remote_ip", "local_port", "t_connect", "t_tls", "t_ttfb", "t_total",
@@ -1181,7 +1179,7 @@ class Capture:
 
 
 def capture_flow(cap, iface, url, family, seconds, path):
-    """Run one curl download with a known source port while tcpdump records its headers."""
+    """Run one download (one_flow) from a known source port while tcpdump records its headers."""
     BUDGET.check()                      # before tcpdump starts, so a stop never leaves it running
     port = random.randint(30000, 41000)
     cmd = cap.prefix + ["tcpdump", "-i", iface, "-s", "128", "-B", "16384", "-U", "-w", path]
@@ -3089,7 +3087,7 @@ def html_report(an, args):
                  + "</pre></details>")
 
     o.append("<h2>Method</h2><div class='card'><ul>"
-             "<li>Each sample is a new TCP connection made with <code>curl</code>, one at a time, rotating through "
+             "<li>Each sample is a new TCP connection made by the script itself, one at a time, rotating through "
              "the targets each round so changes over time affect every target equally.</li>"
              "<li>Throughput counts only the transfer after the first byte, so DNS, TCP and TLS set-up don't "
              "dilute it.</li><li>Targets: " + "; ".join(f"<b>{esc(t[0])}</b> — {esc(t[4])}" for t in TARGETS)
