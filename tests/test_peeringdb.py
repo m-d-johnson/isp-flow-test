@@ -191,10 +191,19 @@ def test_tls_context_is_built_once_and_verifies(ift):
 
 
 def test_tls_context_falls_back_to_certifi_then_the_default(ift, monkeypatch):
+    import certifi
+    real, cafiles = ssl.create_default_context, []
+
+    def spy(*a, **kw):
+        cafiles.append(kw.get("cafile"))
+        return real(*a, **kw)
+    monkeypatch.setattr(ssl, "create_default_context", spy)
     monkeypatch.setitem(sys.modules, "truststore", None)          # import fails
     ctx = ift.tls_context()
     assert isinstance(ctx, ssl.SSLContext) and ctx.verify_mode == ssl.CERT_REQUIRED
+    assert cafiles == [certifi.where()]                           # certifi's bundle, not the OS default paths
     ift._TLS.clear()
     monkeypatch.setitem(sys.modules, "certifi", None)
     ctx = ift.tls_context()
     assert isinstance(ctx, ssl.SSLContext) and ctx.verify_mode == ssl.CERT_REQUIRED
+    assert cafiles == [certifi.where(), None]

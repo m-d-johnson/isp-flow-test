@@ -158,6 +158,14 @@ def test_port_test_random_outcomes_are_not_sticky(ift):
     assert a["consistent"] == 0 and "does NOT" in a["verdict"]
 
 
+def test_port_test_needs_significance_not_just_more_consistent_ports(ift):
+    # half the connections slow, two tries per port: each port is consistent with p=0.5 by chance.
+    # 4 of 6 consistent beats the 3 expected, but P(>=4 of 6) = 22/64, far above 0.05.
+    a = ift.port_test_analysis(port_rows({1: "SS", 2: "FF", 3: "SS", 4: "FF", 5: "SF", 6: "FS"}))[4]
+    assert a["consistent"] == 4 and a["expected_if_random"] == pytest.approx(3)
+    assert a["p_value"] == pytest.approx(22 / 64) and "does NOT" in a["verdict"]
+
+
 def test_port_test_inconclusive_when_all_fast(ift):
     a = ift.port_test_analysis(port_rows({1: "FFF", 2: "FFF"}))[4]
     assert "inconclusive" in a["verdict"]
