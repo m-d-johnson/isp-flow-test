@@ -72,6 +72,15 @@ def test_read_pcap_other_link_types_with_ipv6(ift, tmp_path, link, head):
     assert pkt[1:6] == (6, "2001:db8::2", "2001:db8::1", SPORT, CPORT) and pkt[10] == 40
 
 
+def test_read_pcap_skips_stacked_vlan_tags(ift, tmp_path):
+    """802.1ad (QinQ) outer tag, then an 802.1Q tag, then IPv4: both tags are stepped over."""
+    seg = tcp(SPORT, CPORT, 9, 10, F_ACK, payload=b"z" * 30)
+    frame = (b"\x02" * 6 + b"\x04" * 6 + struct.pack("!HHHH", 0x88A8, 5, 0x8100, 7)
+             + struct.pack("!H", 0x0800) + ipv4(SERVER, CLIENT, seg))
+    (pkt,) = ift.read_pcap(write(tmp_path, [(3.0, frame)]))
+    assert pkt[1:6] == (4, SERVER, CLIENT, SPORT, CPORT) and pkt[10] == 30
+
+
 def test_read_pcap_big_endian_nanosecond_file(ift, tmp_path):
     frames = [(3.000000123, ether(ipv4(SERVER, CLIENT, tcp(SPORT, CPORT, 1, 1, F_ACK))))]
     (pkt,) = ift.read_pcap(write(tmp_path, frames, endian=">", nsec=True))

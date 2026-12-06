@@ -148,6 +148,22 @@ def test_capture_flow_records_one_download(ift, monkeypatch, tmp_path):
     assert args[-3:] == ["tcp", "port", str(port)] and "-Z" not in args
 
 
+def test_capture_flow_with_a_prefix_drops_privileges_to_the_user(ift, monkeypatch, tmp_path):
+    """Run through a prefix (sudo -n in real use; `env` here, so the stand-in tcpdump on PATH runs unprivileged),
+    tcpdump must be told to write the capture as the invoking user."""
+    import getpass
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    write_exe(bindir / "tcpdump", FAKE_TCPDUMP)
+    monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("FAKE_TCPDUMP_ARGS", str(tmp_path / "args"))
+    monkeypatch.setattr(ift, "one_flow", lambda *a, **k: {"mbps": 1.0})
+    rec, info = ift.capture_flow(Cap(prefix=["env"]), "en7", "http://192.0.2.10/f", 4, 2, str(tmp_path / "c.pcap"))
+    args = (tmp_path / "args").read_text().split()
+    assert rec == {"mbps": 1.0} and args[args.index("-Z") + 1] == getpass.getuser()
+    assert args[-3:] == ["tcp", "port", str(info["port"])]
+
+
 def test_capture_flow_reports_a_tcpdump_that_fails(ift, monkeypatch, tmp_path):
     bindir = tmp_path / "bin"
     bindir.mkdir()
@@ -255,6 +271,13 @@ def test_iperf_one_parses_streams_and_counts_bytes(ift, monkeypatch):
     assert ift.BUDGET.used == 5_000_000
     ift.iperf_one("iperf.example.net", 5201, 4, False, iperf_args())
     assert "-R" not in fake.calls[1]
+
+
+def test_iperf_one_keeps_zero_retransmits(ift, monkeypatch):
+    """0 retransmits is a measurement (a clean stream); only a negative count means iperf3 had none to report."""
+    monkeypatch.setattr(ift, "run", FakeRun(iperf3=(0, iperf_json([8e6, 8e6], retrans=(0, -1)), "")))
+    r = ift.iperf_one("iperf.example.net", 5201, 4, False, iperf_args())
+    assert [s["retransmits"] for s in r["streams"]] == [0, None]
 
 
 def test_iperf_one_errors(ift, monkeypatch):
