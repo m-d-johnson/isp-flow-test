@@ -48,8 +48,8 @@ uv run isp-flow-test.py --help                     # the tool itself (PEP 723 he
 
 After changing dependencies in `pyproject.toml`, run `uv lock` and commit `uv.lock`.
 
-Tests never reach the internet (only loopback): `tests/conftest.py` blocks DNS and reverse DNS in every test. Fake
-system tools with `monkeypatch.setattr(ift, "run", FakeRun(tool=(rc, out, err)))`.
+Tests never reach the internet (only loopback): `tests/conftest.py` blocks DNS and reverse DNS in
+every test. Fake system tools with `monkeypatch.setattr(ift, "run", FakeRun(tool=(rc, out, err)))`.
 
 CI runs the non-lab tests on Ubuntu and macOS with Python 3.9 and 3.13 (Ubuntu also installs
 tshark; tests that need it skip without it). The lab needs network namespaces and `tc` as root,
